@@ -1,59 +1,44 @@
 package com.lab12;
 
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.MethodOrderer.OrderAnnotation;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
-
+import org.junit.jupiter.params.provider.*;
 import com.lab12.models.OnSiteCourse;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+@TestMethodOrder(OrderAnnotation.class)
 class OnSiteCourseTest {
 
     private OnSiteCourse onSiteCourse;
 
-    @BeforeAll
-    void beforeAll() {
-        System.out.println(">>> Comienzan los tests de OnSiteCourse");
-    }
-
-    @AfterAll
-    void afterAll() {
-        System.out.println(">>> Finalizan los tests de OnSiteCourse");
-    }
-
     @BeforeEach
     void setUp() {
-        onSiteCourse = new OnSiteCourse("Testing Presencial", 12, "Profesor C", "Sala 2", 30);
-        System.out.println("-- Preparando test...");
+        onSiteCourse = new OnSiteCourse("Testing", 12, "Profesor Z", "Lab 1", 20);
     }
 
     @AfterEach
     void tearDown() {
         onSiteCourse = null;
-        System.out.println("-- Limpiando instancia...");
     }
 
-    // ------------------------- TEST NO PARAMETRIZADO -------------------------
-
-    @Test
-    @DisplayName("Validar sala inicial del curso presencial")
-    void testInitialRoom() {
-        assertEquals("Sala 2", onSiteCourse.getRoom());
+    // -------------------- MethodSource ---------------------
+    static Stream<Arguments> provideQuotaData() {
+        return Stream.of(
+                Arguments.of(10),
+                Arguments.of(30),
+                Arguments.of(-5)  // debería volverse 0
+        );
     }
 
-    // ------------------------- TEST PARAMETRIZADO -----------------------------
-
+    @Order(1)
+    @Tag("regression")
     @ParameterizedTest
-    @CsvSource({
-            "10",
-            "25",
-            "40",
-            "-5"     // valor inválido → debería quedar en 0
-    })
-    @DisplayName("Validación de cupo máximo")
-    void testSetMaxQuota(int quota) {
+    @MethodSource("provideQuotaData")
+    @DisplayName("Actualizar cupo máximo con MethodSource")
+    void testQuota(int quota) {
         onSiteCourse.setMaxQuota(quota);
 
         if (quota < 0) {
@@ -61,5 +46,24 @@ class OnSiteCourseTest {
         } else {
             assertEquals(quota, onSiteCourse.getMaxQuota());
         }
+    }
+
+    // -------------------- Null / Empty ---------------------
+    @Order(2)
+    @Tag("smoke")
+    @ParameterizedTest
+    @NullAndEmptySource
+    @DisplayName("Sala nula o vacía debe asignarse directamente")
+    void testNullOrEmptyRoom(String room) {
+        onSiteCourse.setRoom(room);
+        assertEquals(room, onSiteCourse.getRoom());
+    }
+
+    @Order(3)
+    @Test
+    @DisplayName("Duración mínima válida curso presencial")
+    void testNegativeDuration() {
+        onSiteCourse.setDuration(-10);
+        assertEquals(0, onSiteCourse.getDuration());
     }
 }

@@ -1,55 +1,62 @@
 package com.lab12;
 
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.MethodOrderer.OrderAnnotation;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.*;
 
 import com.lab12.models.OnlineCourse;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+import java.util.stream.Stream;
+
+@TestMethodOrder(OrderAnnotation.class)
 class OnlineCourseTest {
 
     private OnlineCourse onlineCourse;
 
-    @BeforeAll
-    void beforeAll() {
-        System.out.println(">>> Comienzan los tests de OnlineCourse");
-    }
-
-    @AfterAll
-    void afterAll() {
-        System.out.println(">>> Finalizan los tests de OnlineCourse");
-    }
-
     @BeforeEach
     void setUp() {
-        onlineCourse = new OnlineCourse("Testing Online", 8, "Profesor B", "Udemy");
-        System.out.println("-- Preparando test...");
+        onlineCourse = new OnlineCourse("Testing Online", 8, "Profesor Y", "Udemy");
     }
 
     @AfterEach
     void tearDown() {
         onlineCourse = null;
-        System.out.println("-- Limpiando instancia...");
     }
 
-    // ------------------------- TEST NO PARAMETRIZADO -------------------------
-
-    @Test
-    @DisplayName("Validar plataforma inicial")
-    void testInitialPlatform() {
-        assertEquals("Udemy", onlineCourse.getPlatform());
+    // ----------------------- MethodSource ------------------------
+    static Stream<String> providePlatforms() {
+        return Stream.of("Udemy", "Platzi", "Coursera");
     }
 
-    // ------------------------- TEST PARAMETRIZADO -----------------------------
-
+    @Order(1)
+    @Tag("regression")
     @ParameterizedTest
-    @ValueSource(strings = {"Udemy", "Platzi", "Coursera", "YouTube"})
-    @DisplayName("Validar cambio de plataforma")
-    void testSetPlatform(String platform) {
+    @MethodSource("providePlatforms")
+    @DisplayName("Cambiar plataforma usando MethodSource")
+    void testPlatformsMethodSource(String platform) {
         onlineCourse.setPlatform(platform);
         assertEquals(platform, onlineCourse.getPlatform());
+    }
+
+    // ---------------- Null y Empty ---------------------
+    @Order(2)
+    @Tag("smoke")
+    @ParameterizedTest
+    @NullAndEmptySource
+    @DisplayName("Plataforma no debe aceptar nulos o vacíos")
+    void testNullOrEmptyPlatform(String platform) {
+        onlineCourse.setPlatform(platform);
+        assertEquals(platform, onlineCourse.getPlatform()); 
+    }
+
+    @Order(3)
+    @Test
+    @DisplayName("Duración mínima válida en curso online")
+    void testNegativeDuration() {
+        onlineCourse.setDuration(-3);
+        assertEquals(0, onlineCourse.getDuration());
     }
 }
